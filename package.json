@@ -8,6 +8,7 @@
     "server": "tsx server/index.ts",
     "bot": "tsx server/bot/index.ts",
     "start": "tsx server/index.ts",
+    "start:all": "bash start.sh",
     "dev:all": "concurrently \"npm run server\" \"npm run dev -- --host 127.0.0.1 --port 5173\" \"npm run bot\"",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
