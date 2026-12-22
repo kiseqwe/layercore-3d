@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import {
   Box,
   Bug,
@@ -10,6 +10,7 @@ import {
   PackagePlus,
   Shield,
   Sun,
+  Terminal,
   User,
   Wrench,
   X,
@@ -31,10 +32,12 @@ import type {
   BugReport,
   BugSeverity,
   BugStatus,
+  LayerHeightMm,
   MaterialSpec,
   MaterialUseCase,
   OrderStatus,
   PrintOrder,
+  StlChatContext,
   TabId,
   TroubleshootCase,
   UserRole,
@@ -65,6 +68,9 @@ export function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [bugModalOpen, setBugModalOpen] = useState(false)
   const [profileModalOpen, setProfileModalOpen] = useState(false)
+  const [aiOpen, setAiOpen] = useState(false)
+  const [pendingAiPrompt, setPendingAiPrompt] = useState<{ id: number; text: string } | null>(null)
+  const [stlContext, setStlContext] = useState<StlChatContext | undefined>(undefined)
 
   const [materials, setMaterials] = useState<MaterialSpec[]>(MATERIALS)
   const [troubleshootCases, setTroubleshootCases] = useState<TroubleshootCase[]>(TROUBLESHOOT_CASES)
@@ -84,6 +90,21 @@ export function App() {
       // ignore storage errors
     }
   }, [theme])
+
+  useEffect(() => {
+    if (!currentUser) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setAiOpen((v) => !v)
+      } else if (e.altKey && e.key.toLowerCase() === 'a') {
+        e.preventDefault()
+        setAiOpen((v) => !v)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [currentUser])
 
   useEffect(() => {
     const token = getAuthToken()
@@ -154,6 +175,8 @@ export function App() {
     setMobileMenuOpen(false)
     setBugModalOpen(false)
     setProfileModalOpen(false)
+    setAiOpen(false)
+    setStlContext(undefined)
   }
 
   const handleNavigate = (tab: TabId) => {
@@ -169,6 +192,15 @@ export function App() {
     setActiveTab('orders')
   }
 
+  const handleAskAi = useCallback((promptText: string) => {
+    setPendingAiPrompt({ id: Date.now(), text: promptText })
+    setAiOpen(true)
+  }, [])
+
+  const handleConsumePrompt = useCallback(() => {
+    setPendingAiPrompt(null)
+  }, [])
+
   const handleCreateOrder = async (payload: {
     customerName: string
     contact: string
@@ -180,6 +212,7 @@ export function App() {
     materialId: string
     color?: string
     infillPercent?: number
+    layerHeightMm?: LayerHeightMm
     notes?: string
     estimatedGrams: number
     quantity: number
@@ -261,7 +294,9 @@ export function App() {
   if (!authChecked) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <span className="text-xs text-[var(--lc-text-muted)]">Завантаження...</span>
+        <span className="font-mono text-xs uppercase tracking-wider text-[var(--lc-text-muted)]">
+          Завантаження...
+        </span>
       </div>
     )
   }
@@ -279,30 +314,31 @@ export function App() {
   return (
     <div className="min-h-screen flex flex-col">
       <header
-        className="sticky top-0 z-40 border-b border-[var(--lc-border)] backdrop-blur-md"
+        className="sticky top-0 z-50 border-b border-[var(--lc-border)] backdrop-blur-sm"
         style={{ backgroundColor: 'var(--lc-header)' }}
       >
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <div className="mx-auto flex h-14 max-w-6xl items-stretch justify-between gap-3 px-4 sm:px-6">
+          {/* Brand mark */}
           <button
             type="button"
             onClick={() => handleNavigate('home')}
-            className="group flex items-center gap-2.5 text-left cursor-pointer shrink-0"
+            className="group flex items-center gap-2.5 text-left cursor-pointer shrink-0 pr-1"
           >
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#ff4f17] text-white shadow-[0_6px_16px_-4px_rgba(255,79,23,0.55)] transition-transform duration-200 group-hover:scale-105">
-              <Box className="h-5 w-5" />
-            </div>
-            <div>
-              <span className="font-display block text-xs font-semibold tracking-tight text-[var(--lc-text)]">
+            <span className="flex h-7 w-7 items-center justify-center rounded-[2px] bg-[var(--lc-accent)] text-white transition-transform duration-150 group-hover:scale-[1.03]">
+              <Box className="h-4 w-4" />
+            </span>
+            <span className="flex flex-col leading-none">
+              <span className="font-display text-[12px] font-semibold tracking-tight text-[var(--lc-text)]">
                 LAYERCORE 3D
               </span>
-              <span className="flex items-center gap-1.5 font-mono text-[10px] text-[var(--lc-text-muted)]">
-                FDM STUDIO
-                <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              <span className="mt-0.5 font-mono text-[9px] tracking-widest text-[var(--lc-text-subtle)] uppercase">
+                FDM PRODUCTION
               </span>
-            </div>
+            </span>
           </button>
 
-          <nav className="hidden lg:flex items-center gap-1 rounded-xl border border-[var(--lc-border)] bg-[var(--lc-surface)] p-1">
+          {/* Horizontal structural tab bar */}
+          <nav className="hidden lg:flex items-stretch gap-0.5 border-x border-[var(--lc-border)] px-1.5">
             {navItems.map((item) => {
               const Icon = item.icon
               const active = activeTab === item.id
@@ -311,69 +347,98 @@ export function App() {
                   key={item.id}
                   type="button"
                   onClick={() => handleNavigate(item.id)}
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all duration-200 cursor-pointer ${
+                  className={`relative inline-flex items-center gap-1.5 whitespace-nowrap px-2.5 xl:px-3 text-xs font-medium transition-colors duration-150 cursor-pointer ${
                     active
-                      ? 'bg-[#ff4f17] text-white shadow-xs'
-                      : 'text-[var(--lc-text-muted)] hover:bg-[var(--lc-surface-2)] hover:text-[var(--lc-text)]'
+                      ? 'text-[var(--lc-text)] font-semibold'
+                      : 'text-[var(--lc-text-muted)] hover:text-[var(--lc-text)] hover:bg-[var(--lc-surface-2)]/60'
                   }`}
                 >
-                  <Icon className="h-3.5 w-3.5" />
+                  <Icon
+                    className={`h-3.5 w-3.5 ${active ? 'text-[var(--lc-accent)]' : 'text-[var(--lc-text-subtle)]'}`}
+                  />
                   {item.label}
+                  <span
+                    className={`pointer-events-none absolute inset-x-1 bottom-0 h-[2px] transition-all duration-150 ${
+                      active ? 'bg-[var(--lc-accent)] opacity-100' : 'bg-transparent opacity-0'
+                    }`}
+                  />
                 </button>
               )
             })}
           </nav>
 
-          <div className="flex items-center gap-2">
+          {/* Utility controls + Integrated AI Console Trigger */}
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setAiOpen((v) => !v)}
+              className={`inline-flex h-8 items-center justify-center gap-1.5 rounded-[2px] border px-2 sm:px-2.5 font-mono text-[11px] font-semibold transition-colors cursor-pointer ${
+                aiOpen
+                  ? 'border-[var(--lc-accent)] bg-[var(--lc-accent)] text-white'
+                  : 'border-[var(--lc-border-strong)] bg-[var(--lc-btn-dark)] text-[var(--lc-btn-dark-text)] hover:border-[var(--lc-accent)] hover:bg-[var(--lc-accent)] hover:text-white'
+              }`}
+              title="LAYERCORE AI — Інженерна консоль (Ctrl+K або Alt+A)"
+              aria-label="Відкрити LAYERCORE AI"
+              aria-expanded={aiOpen}
+            >
+              <Terminal className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">AI</span>
+              <span
+                className={`hidden sm:inline-block h-1.5 w-1.5 rounded-full ${
+                  aiOpen ? 'bg-white' : 'bg-[var(--lc-accent)]'
+                }`}
+              />
+            </button>
+
             <button
               type="button"
               onClick={toggleTheme}
-              className="lc-btn-ghost rounded-lg p-2 cursor-pointer"
+              className="lc-btn-ghost flex h-8 w-8 items-center justify-center cursor-pointer"
               title={theme === 'dark' ? 'Увімкнути світлу тему' : 'Увімкнути темну тему'}
               aria-label="Перемкнути тему"
             >
               {theme === 'dark' ? (
-                <Sun className="h-4 w-4 text-amber-400" />
+                <Sun className="h-3.5 w-3.5 text-amber-400" />
               ) : (
-                <Moon className="h-4 w-4" />
+                <Moon className="h-3.5 w-3.5" />
               )}
             </button>
 
             <button
               type="button"
               onClick={() => setProfileModalOpen(true)}
-              className="hidden sm:flex items-center gap-2 rounded-lg border border-[var(--lc-border)] bg-[var(--lc-surface)] px-2.5 py-1.5 transition hover:border-[var(--lc-border-hover)] cursor-pointer"
+              className="hidden md:inline-flex h-8 items-center gap-2 border border-[var(--lc-border)] bg-[var(--lc-surface)] px-2.5 rounded-[2px] transition-colors hover:border-[var(--lc-border-strong)] hover:bg-[var(--lc-surface-2)] cursor-pointer"
               title="Налаштування профілю"
             >
               <span
-                className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-semibold ${
-                  isAdmin
-                    ? 'bg-[var(--lc-accent-soft)] text-[var(--lc-accent)]'
-                    : 'bg-[var(--lc-surface-2)] text-[var(--lc-text-muted)]'
+                className={`inline-flex items-center gap-1 font-mono text-[10px] font-semibold uppercase tracking-wide ${
+                  isAdmin ? 'text-[var(--lc-accent)]' : 'text-[var(--lc-text-muted)]'
                 }`}
               >
                 {isAdmin ? <Shield className="h-3 w-3" /> : <User className="h-3 w-3" />}
                 {isAdmin ? 'Адмін' : 'Користувач'}
               </span>
-              <span className="text-xs font-semibold text-[var(--lc-text)] max-w-[120px] truncate">
+              <span className="h-3.5 w-px bg-[var(--lc-border)]" />
+              <span className="text-xs font-medium text-[var(--lc-text)] max-w-[100px] truncate">
                 {currentUser.name}
               </span>
             </button>
 
+            {/* Logout stays in desktop header; on narrow mobile screens it moves inside burger menu */}
             <button
               type="button"
               onClick={() => void handleLogout()}
-              className="lc-btn-ghost inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold hover:!border-rose-500/40 hover:!text-rose-500 cursor-pointer"
+              className="hidden sm:inline-flex lc-btn-ghost h-8 items-center gap-1.5 px-2.5 text-xs font-medium hover:!border-[var(--lc-status-err)] hover:!text-[var(--lc-status-err)] cursor-pointer"
               title="Вийти з акаунта"
             >
               <LogOut className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Вийти</span>
+              <span className="hidden xl:inline">Вийти</span>
             </button>
 
             <button
               type="button"
               onClick={() => setMobileMenuOpen((v) => !v)}
-              className="lc-btn-ghost rounded-lg p-2 lg:hidden cursor-pointer"
+              className="lc-btn-ghost flex h-8 w-8 items-center justify-center lg:hidden cursor-pointer"
               aria-label="Меню"
             >
               {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
@@ -382,53 +447,64 @@ export function App() {
         </div>
 
         {mobileMenuOpen && (
-          <nav className="border-t border-[var(--lc-border)] bg-[var(--lc-surface)] px-4 py-3 space-y-1 lg:hidden animate-view-enter">
+          <nav className="border-t border-[var(--lc-border)] bg-[var(--lc-surface)] px-4 py-2 lg:hidden animate-view-enter">
             <button
               type="button"
               onClick={() => {
                 setProfileModalOpen(true)
                 setMobileMenuOpen(false)
               }}
-              className="flex w-full items-center justify-between px-3 py-1.5 text-xs border-b border-[var(--lc-border)] mb-1.5 cursor-pointer hover:bg-[var(--lc-surface-2)] rounded-lg"
+              className="flex w-full items-center justify-between border-b border-[var(--lc-border)] py-2.5 text-xs cursor-pointer"
             >
               <span className="font-semibold text-[var(--lc-text)]">{currentUser.name} (Профіль)</span>
               <span
-                className={`rounded px-2 py-0.5 text-[10px] font-semibold ${
-                  isAdmin
-                    ? 'bg-[var(--lc-accent-soft)] text-[var(--lc-accent)]'
-                    : 'bg-[var(--lc-surface-2)] text-[var(--lc-text-muted)]'
+                className={`font-mono text-[10px] font-semibold uppercase ${
+                  isAdmin ? 'text-[var(--lc-accent)]' : 'text-[var(--lc-text-muted)]'
                 }`}
               >
                 {isAdmin ? 'Адмін' : 'Користувач'}
               </span>
             </button>
-            {navItems.map((item) => {
-              const Icon = item.icon
-              const active = activeTab === item.id
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => {
-                    handleNavigate(item.id)
-                    setMobileMenuOpen(false)
-                  }}
-                  className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold cursor-pointer ${
-                    active
-                      ? 'bg-[var(--lc-surface-2)] text-[var(--lc-text)]'
-                      : 'text-[var(--lc-text-muted)] hover:bg-[var(--lc-surface-2)]'
-                  }`}
-                >
-                  <Icon className={`h-4 w-4 ${active ? 'text-[var(--lc-accent)]' : ''}`} />
-                  {item.label}
-                </button>
-              )
-            })}
+            <div className="divide-y divide-[var(--lc-border)]">
+              {navItems.map((item) => {
+                const Icon = item.icon
+                const active = activeTab === item.id
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      handleNavigate(item.id)
+                      setMobileMenuOpen(false)
+                    }}
+                    className={`flex w-full items-center justify-between py-2.5 text-xs font-medium cursor-pointer ${
+                      active ? 'text-[var(--lc-text)] font-semibold' : 'text-[var(--lc-text-muted)]'
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-2.5">
+                      <Icon className={`h-4 w-4 ${active ? 'text-[var(--lc-accent)]' : ''}`} />
+                      {item.label}
+                    </span>
+                    {active && <span className="h-1.5 w-1.5 bg-[var(--lc-accent)]" />}
+                  </button>
+                )
+              })}
+              <button
+                type="button"
+                onClick={() => void handleLogout()}
+                className="flex w-full items-center gap-2.5 py-2.5 text-xs font-medium cursor-pointer"
+                style={{ color: 'var(--lc-status-err)' }}
+              >
+                <LogOut className="h-4 w-4" />
+                Вийти з акаунта
+              </button>
+            </div>
           </nav>
         )}
       </header>
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-7 sm:px-6">
+      {/* Main container framed by 2 subtle structural vertical guide rules */}
+      <main className="mx-auto w-full max-w-6xl flex-1 border-x border-[var(--lc-border)]/70 px-4 py-8 sm:px-6">
         <div key={activeTab} className="animate-view-enter">
           {activeTab === 'home' && (
             <DashboardView
@@ -445,11 +521,15 @@ export function App() {
             <MaterialSelectorView
               materials={materials}
               onSelectForOrder={handleSelectMaterial}
+              onAskAi={handleAskAi}
             />
           )}
 
           {activeTab === 'troubleshooting' && (
-            <TroubleshootingView cases={troubleshootCases} />
+            <TroubleshootingView
+              cases={troubleshootCases}
+              onAskAi={handleAskAi}
+            />
           )}
 
           {activeTab === 'orders' && (
@@ -462,6 +542,7 @@ export function App() {
               onCreateOrder={handleCreateOrder}
               onChangeStatus={handleOrderStatus}
               onDeleteOrder={handleDeleteOrder}
+              onStlContextChange={setStlContext}
             />
           )}
 
@@ -496,15 +577,21 @@ export function App() {
         </div>
       </main>
 
-      <footer className="border-t border-[var(--lc-border)] bg-[var(--lc-surface)]/70 backdrop-blur-xs py-4">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 sm:px-6 font-mono text-[11px] text-[var(--lc-text-muted)]">
-          <span>LAYERCORE 3D // FDM PRODUCTION SYSTEM</span>
-          <span>±0.2mm • CoreXY • STL / STEP / 3MF</span>
+      <footer className="border-t border-[var(--lc-border)] bg-[var(--lc-surface)] py-3.5">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 sm:px-6 font-mono text-[11px] text-[var(--lc-text-subtle)]">
+          <span>LAYERCORE 3D · FDM виробництво</span>
+          <span>±0.2 мм · CoreXY 350³ · STL / STEP / OBJ / 3MF</span>
         </div>
       </footer>
 
       <AutomationAssistant
+        open={aiOpen}
+        onClose={() => setAiOpen(false)}
+        pendingPrompt={pendingAiPrompt}
+        onConsumePrompt={handleConsumePrompt}
+        stlContext={stlContext}
         onNavigate={handleNavigate}
+        onSelectMaterial={handleSelectMaterial}
         onBugCreated={(bug) => {
           if (isAdmin) {
             setBugs((prev) => [bug, ...prev])

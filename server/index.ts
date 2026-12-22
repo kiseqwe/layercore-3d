@@ -8,8 +8,10 @@ import type {
   AuthUser,
   BugSeverity,
   BugStatus,
+  LayerHeightMm,
   MaterialUseCase,
   OrderStatus,
+  StlChatContext,
   TabId,
   UserRole,
 } from '../src/types/index.ts'
@@ -57,7 +59,7 @@ const HOST = process.env.HOST || '127.0.0.1'
 app.use(cors())
 app.use(express.json())
 
-const ORDER_STATUSES: OrderStatus[] = ['Новий', 'В роботі', 'Готово']
+const ORDER_STATUSES: OrderStatus[] = ['Новий', 'Слайсинг', 'Друк', 'Готово']
 const BUG_STATUSES: BugStatus[] = ['Новий', 'В роботі', 'Вирішено']
 const BUG_SEVERITIES: BugSeverity[] = ['Висока', 'Середня', 'Низька']
 const USER_ROLES: UserRole[] = ['user', 'admin']
@@ -345,6 +347,7 @@ app.post('/api/orders', requireAuth, (req: AuthedRequest, res) => {
     materialId,
     color,
     infillPercent,
+    layerHeightMm,
     notes,
     estimatedGrams,
     quantity,
@@ -356,6 +359,10 @@ app.post('/api/orders', requireAuth, (req: AuthedRequest, res) => {
   }
 
   const safeStored = storedFileName ? path.basename(String(storedFileName)) : undefined
+  const parsedLayer = Number(layerHeightMm)
+  const validLayer: LayerHeightMm =
+    parsedLayer === 0.12 || parsedLayer === 0.28 ? parsedLayer : 0.2
+
   const order = createOrder({
     userId: req.authUser!.id,
     customerName: String(customerName),
@@ -368,6 +375,7 @@ app.post('/api/orders', requireAuth, (req: AuthedRequest, res) => {
     materialId: String(materialId),
     color: color ? String(color) : undefined,
     infillPercent: infillPercent ? Number(infillPercent) : undefined,
+    layerHeightMm: validLayer,
     notes: notes ? String(notes) : undefined,
     estimatedGrams: Number(estimatedGrams),
     quantity: Number(quantity),
@@ -576,7 +584,26 @@ app.post('/api/bot/message', requireAuth, async (req: AuthedRequest, res) => {
     return
   }
 
-  const aiResponse = await generateAiReply(text, history, req.authUser!)
+  const rawStl = req.body?.stlContext
+  const stlContext: StlChatContext | undefined =
+    rawStl && typeof rawStl === 'object' && typeof rawStl.fileName === 'string'
+      ? {
+          fileName: String(rawStl.fileName).slice(0, 120),
+          widthMm: Number(rawStl.widthMm) || 0,
+          depthMm: Number(rawStl.depthMm) || 0,
+          heightMm: Number(rawStl.heightMm) || 0,
+          volumeCm3: Number(rawStl.volumeCm3) || 0,
+          estimatedGrams: Number(rawStl.estimatedGrams) || 0,
+          materialName: String(rawStl.materialName || '').slice(0, 40),
+          layerHeightMm:
+            Number(rawStl.layerHeightMm) === 0.12 || Number(rawStl.layerHeightMm) === 0.28
+              ? (Number(rawStl.layerHeightMm) as LayerHeightMm)
+              : 0.2,
+          fitsChamber: Boolean(rawStl.fitsChamber),
+        }
+      : undefined
+
+  const aiResponse = await generateAiReply(text, history, req.authUser!, stlContext)
   res.json(aiResponse)
 })
 

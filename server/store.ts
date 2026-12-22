@@ -7,6 +7,7 @@ import type {
   BugReport,
   BugSeverity,
   BugStatus,
+  LayerHeightMm,
   MaterialSpec,
   MaterialUseCase,
   OrderStatus,
@@ -154,7 +155,7 @@ const INITIAL_ORDERS: PrintOrder[] = [
     estimatedGrams: 45,
     quantity: 2,
     totalPriceUah: 518,
-    status: 'В роботі',
+    status: 'Друк',
     createdAt: '25.11.2026',
   },
   {
@@ -303,6 +304,19 @@ function initSchema(db: DatabaseSync): void {
       seq INTEGER NOT NULL
     );
   `)
+
+  // Non-destructive column migrations for existing SQLite databases
+  const orderCols = new Set(
+    (db.prepare('PRAGMA table_info(orders)').all() as { name: string }[]).map((c) => c.name),
+  )
+  if (!orderCols.has('layer_height_mm')) {
+    db.exec('ALTER TABLE orders ADD COLUMN layer_height_mm REAL')
+  }
+  if (!orderCols.has('estimated_minutes')) {
+    db.exec('ALTER TABLE orders ADD COLUMN estimated_minutes INTEGER')
+  }
+  // Migrate legacy status 'В роботі' -> 'Друк'
+  db.exec("UPDATE orders SET status = 'Друк' WHERE status = 'В роботі'")
 }
 
 function seedOrMigrate(db: DatabaseSync): void {
@@ -451,7 +465,7 @@ function seedOrMigrate(db: DatabaseSync): void {
   }
 }
 
-function getDb(): DatabaseSync {
+export function getDb(): DatabaseSync {
   if (!sqliteDb) {
     fs.mkdirSync(DATA_DIR, { recursive: true })
     sqliteDb = new DatabaseSync(SQLITE_PATH)
@@ -484,7 +498,47 @@ function mapTroubleshooting(row: Record<string, unknown>): TroubleshootCase {
   }
 }
 
+function normalizeOrderStatus(raw: string): OrderStatus {
+  if (raw === 'Новий' || raw === 'Слайсинг' || raw === 'Друк' || raw === 'Готово') {
+    return raw
+  }
+  if (raw === 'В роботі') return 'Друк'
+  return 'Новий'
+}
+
+function normalizeLayerHeight(raw: unknown): LayerHeightMm {
+  const num = Number(raw)
+  if (num === 0.12 || num === 0.28) return num
+  return 0.2
+}
+
+export function getLayerPriceMultiplier(layerHeightMm: LayerHeightMm): number {
+  if (layerHeightMm === 0.12) return 1.25
+  if (layerHeightMm === 0.28) return 0.9
+  return 1.0
+}
+
+export function estimatePrintMinutes(
+  grams: number,
+  quantity: number,
+  layerHeightMm: LayerHeightMm,
+): number {
+  const minPerGram = layerHeightMm === 0.12 ? 4.2 : layerHeightMm === 0.28 ? 1.8 : 2.6
+  return Math.max(20, Math.round(grams * quantity * minPerGram + 15))
+}
+
 function mapOrder(row: Record<string, unknown>): PrintOrder {
+  const layerHeightMm =
+    row.layer_height_mm !== null && row.layer_height_mm !== undefined
+      ? normalizeLayerHeight(row.layer_height_mm)
+      : 0.2
+  const estimatedGrams = Number(row.estimated_grams)
+  const quantity = Number(row.quantity)
+  const estimatedMinutes =
+    row.estimated_minutes !== null && row.estimated_minutes !== undefined
+      ? Number(row.estimated_minutes)
+      : estimatePrintMinutes(estimatedGrams, quantity, layerHeightMm)
+
   return {
     id: String(row.id),
     userId: row.user_id ? String(row.user_id) : undefined,
@@ -498,12 +552,14 @@ function mapOrder(row: Record<string, unknown>): PrintOrder {
     materialId: String(row.material_id),
     color: row.color ? String(row.color) : undefined,
     infillPercent: row.infill_percent !== null ? Number(row.infill_percent) : undefined,
+    layerHeightMm,
+    estimatedMinutes,
     notes: row.notes ? String(row.notes) : undefined,
-    estimatedGrams: Number(row.estimated_grams),
-    quantity: Number(row.quantity),
+    estimatedGrams,
+    quantity,
     discountPercent: row.discount_percent !== null ? Number(row.discount_percent) : undefined,
     totalPriceUah: Number(row.total_price_uah),
-    status: String(row.status) as OrderStatus,
+    status: normalizeOrderStatus(String(row.status)),
     createdAt: String(row.created_at),
   }
 }
@@ -769,6 +825,7 @@ export function createOrder(input: {
   materialId: string
   color?: string
   infillPercent?: number
+  layerHeightMm?: LayerHeightMm
   notes?: string
   estimatedGrams: number
   quantity: number
@@ -784,10 +841,13 @@ export function createOrder(input: {
   const grams = Math.max(5, Math.round(Number(input.estimatedGrams) || 35))
   const qty = Math.max(1, Math.round(Number(input.quantity) || 1))
   const infill = Math.min(100, Math.max(10, Math.round(Number(input.infillPercent) || 20)))
+  const layerHeightMm = normalizeLayerHeight(input.layerHeightMm)
+  const layerMult = getLayerPriceMultiplier(layerHeightMm)
   const setupFee = 50
   const discountPercent = calculateVolumeDiscount(qty)
-  const rawMaterialCost = grams * qty * material.pricePerGramUah
+  const rawMaterialCost = grams * qty * material.pricePerGramUah * layerMult
   const totalPriceUah = Math.round(rawMaterialCost * (1 - discountPercent / 100) + setupFee)
+  const estimatedMinutes = estimatePrintMinutes(grams, qty, layerHeightMm)
 
   const existingIds = (db.prepare('SELECT id FROM orders').all() as { id: string }[]).map((r) => r.id)
   const maxSeqRow = db.prepare('SELECT COALESCE(MAX(seq), 0) AS m FROM orders').get() as { m: number }
@@ -808,6 +868,8 @@ export function createOrder(input: {
     materialId: material.id,
     color: input.color?.trim() || 'Чорний',
     infillPercent: infill,
+    layerHeightMm,
+    estimatedMinutes,
     notes: input.notes?.trim() || undefined,
     estimatedGrams: grams,
     quantity: qty,
@@ -820,9 +882,10 @@ export function createOrder(input: {
   db.prepare(`
     INSERT INTO orders (
       id, user_id, customer_name, contact, part_name, file_name, stored_file_name,
-      file_size_bytes, dimensions_mm, material_id, color, infill_percent, notes,
-      estimated_grams, quantity, discount_percent, total_price_uah, status, created_at, seq
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      file_size_bytes, dimensions_mm, material_id, color, infill_percent, layer_height_mm,
+      estimated_minutes, notes, estimated_grams, quantity, discount_percent, total_price_uah,
+      status, created_at, seq
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(
     order.id,
     order.userId ?? null,
@@ -836,6 +899,8 @@ export function createOrder(input: {
     order.materialId,
     order.color ?? null,
     order.infillPercent ?? null,
+    order.layerHeightMm ?? 0.2,
+    order.estimatedMinutes ?? null,
     order.notes ?? null,
     order.estimatedGrams,
     order.quantity,

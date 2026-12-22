@@ -8,6 +8,8 @@ export interface RagChunk {
   docTitle: string
   section: string
   content: string
+  tags: string[]
+  hasLevel2: boolean
 }
 
 export interface RetrievedChunk extends RagChunk {
@@ -19,6 +21,7 @@ interface IndexedChunk {
   wordFreq: Map<string, number>
   ngramFreq: Map<string, number>
   headingTerms: Set<string>
+  tagTerms: Set<string>
   wordLen: number
   ngramLen: number
 }
@@ -41,39 +44,107 @@ const STOP_WORDS = new Set([
   'по', 'за', 'про', 'під', 'над', 'не', 'ні', 'так', 'це', 'цей', 'ця', 'ці', 'той', 'такий', 'який', 'яка',
   'яке', 'які', 'є', 'буде', 'бути', 'можна', 'треба', 'потрібно', 'мені', 'мене', 'ви', 'ми', 'вони', 'його',
   'її', 'їх', 'тут', 'там', 'ще', 'вже', 'дуже', 'лише', 'тільки', 'якщо', 'коли', 'де', 'хто', 'скільки',
-  'the', 'and', 'for', 'with', 'that', 'this', 'from', 'are', 'was', 'were', 'can', 'how', 'what',
+  'я', 'ти', 'він', 'вона', 'воно', 'нам', 'вам', 'свій', 'свою', 'свої', 'свого', 'усі', 'всі', 'все', 'весь',
+  'також', 'через', 'після', 'перед', 'між', 'щоб', 'аби', 'бо', 'тому', 'проте', 'однак', 'навіть',
+  'the', 'and', 'for', 'with', 'that', 'this', 'from', 'are', 'was', 'were', 'can', 'how', 'what', 'why',
+  'have', 'has', 'had', 'not', 'but', 'you', 'your', 'about', 'into', 'when', 'where', 'which',
 ])
+
+// Domain synonym groups (Ukrainian + English 3D printing terminology)
+const SYNONYM_GROUPS: string[][] = [
+  ['warping', 'варпінг', 'відклеювання', 'відклеюється', 'загинання', 'піднімаються', 'краї', 'адгезія'],
+  ['stringing', 'oozing', 'павутиння', 'нитки', 'соплі', 'ретракт', 'retraction', 'відкат'],
+  ['under-extrusion', 'underextrusion', 'недоекструзія', 'пропуски', 'пористі', 'клацає', 'екструдер', 'flow'],
+  ['layer-shift', 'shift', 'зміщення', 'зсув', 'сходинка', 'ремені', 'шків'],
+  ['delamination', 'деламінація', 'розшарування', 'тріщини', 'розшаровується'],
+  ['elephant', 'слоняча', 'нога', 'z-offset', 'перший', 'шар', 'bed-mesh'],
+  ['ghosting', 'ringing', 'ехо', 'відлуння', 'вібрації', 'резонанс', 'input-shaper'],
+  ['z-banding', 'wobble', 'banding', 'смуги', 'хвилі', 'гвинти', 'pid'],
+  ['overhang', 'overhangs', 'нависання', 'провисання', 'мости', 'bridging', 'підтримки', 'supports'],
+  ['blobs', 'zits', 'seam', 'z-seam', 'шов', 'краплі', 'пухирці', 'scarf'],
+  ['heat-creep', 'clog', 'засмічення', 'затор', 'пробка', 'пробій', 'радіатор'],
+  ['infill', 'заповнення', 'gyroid', 'cubic', 'grid', 'периметри', 'стінки', 'walls'],
+  ['clearance', 'зазор', 'допуск', 'допуски', 'посадка', 'гвинти', 'різьба', 'm3', 'm4', 'm5'],
+  ['heat-set', 'inserts', 'втулка', 'втулки', 'латунні', 'вплавні'],
+  ['non-manifold', 'manifold', 'сітка', 'mesh', 'дірки', 'ремонт', 'нормалі'],
+  ['ацетон', 'баня', 'згладжування', 'шліфування', 'склеювання', 'клей', 'фарбування', 'постобробка'],
+  ['сушка', 'сушити', 'вологий', 'волога', 'гігроскопічність', 'зберігання'],
+  ['nylon', 'нейлон', 'pa', 'pa-cf', 'карбон', 'pc', 'полікарбонат', 'hips', 'спецпластик'],
+  ['знижка', 'знижки', 'тираж', 'партія', 'ціна', 'вартість', 'тариф', 'формула'],
+  ['авто', 'машина', 'салон', 'сонце', 'вулиця', 'uv', 'ультрафіолет', 'asa'],
+  ['гнучкий', 'гума', 'чохол', 'прокладка', 'демпфер', 'ущільнювач', 'tpu'],
+  ['шестерня', 'шестерні', 'зубці', 'дрібна', 'fine', '0.12'],
+  ['великий', 'макет', 'розрізання', 'секції', '350', 'ластівчин', 'штифти'],
+]
+
+const SYNONYM_LOOKUP = new Map<string, string[]>()
+for (const group of SYNONYM_GROUPS) {
+  for (const term of group) {
+    const existing = SYNONYM_LOOKUP.get(term) ?? []
+    for (const peer of group) {
+      if (peer !== term && !existing.includes(peer)) {
+        existing.push(peer)
+      }
+    }
+    SYNONYM_LOOKUP.set(term, existing)
+  }
+}
 
 function normalizeText(input: string): string {
   return input
     .toLowerCase()
     .replace(/[’'`]/g, '')
+    .replace(/(?<=\D)\.|\.(?=\D)|^\.|\.$/g, ' ')
     .replace(/[^\p{L}\p{N}\s.-]/gu, ' ')
+    .replace(/(?:^|\s)-+|-+(?:\s|$)/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
 }
 
 function stemToken(token: string): string {
-  // Light morphological normalization for Ukrainian/Slavic inflections
+  // Light morphological normalization for Ukrainian & English inflections
   if (/^[а-яіїєґ]+$/u.test(token) && token.length >= 5) {
-    return token.replace(
-      /(ами|ями|ові|еві|єві|ого|его|ому|ему|ими|іми|ння|ття|ість|ості|ати|яти|ити|іти|ють|ать|ять|ться|еться|иться|ою|ею|єю|ів|їв|ій|их|іх|им|ім|ам|ям|ах|ях|ом|ем|єм|а|я|у|ю|и|і|е|є|о)$/u,
-      '',
-    ) || token.slice(0, 4)
+    return (
+      token.replace(
+        /(ами|ями|ові|еві|єві|ого|его|ому|ему|ими|іми|ння|ття|ість|ості|ати|яти|ити|іти|ють|ать|ять|ться|еться|иться|ою|ею|єю|ів|їв|ій|их|іх|им|ім|ам|ям|ах|ях|ом|ем|єм|а|я|у|ю|и|і|е|є|о)$/u,
+        '',
+      ) || token.slice(0, 4)
+    )
+  }
+  if (/^[a-z]+$/.test(token) && token.length >= 5) {
+    return token.replace(/(ing|ies|ied|ed|es|s)$/, '') || token
   }
   return token
 }
 
-function tokenizeWords(input: string): string[] {
+function tokenizeWords(input: string, expandSynonyms = false): string[] {
   const normalized = normalizeText(input)
   if (!normalized) return []
   const rawTokens = normalized.split(' ').filter((t) => t.length >= 2 && !STOP_WORDS.has(t))
   const result: string[] = []
+  const seenExpanded = new Set<string>()
+
   for (const t of rawTokens) {
     result.push(t)
     const stemmed = stemToken(t)
     if (stemmed && stemmed.length >= 3 && stemmed !== t) {
       result.push(stemmed)
+    }
+
+    if (expandSynonyms) {
+      const peers = SYNONYM_LOOKUP.get(t) ?? (stemmed ? SYNONYM_LOOKUP.get(stemmed) : undefined)
+      if (peers) {
+        for (const peer of peers) {
+          if (!seenExpanded.has(peer)) {
+            seenExpanded.add(peer)
+            result.push(peer)
+            const peerStem = stemToken(peer)
+            if (peerStem && peerStem.length >= 3 && peerStem !== peer) {
+              result.push(peerStem)
+            }
+          }
+        }
+      }
     }
   }
   return result
@@ -98,6 +169,15 @@ function countFreq(tokens: string[]): Map<string, number> {
     map.set(token, (map.get(token) ?? 0) + 1)
   }
   return map
+}
+
+function extractTagsFromContent(text: string): string[] {
+  const match = text.match(/^Теги:\s*(.+)$/im)
+  if (!match) return []
+  return match[1]
+    .split(',')
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean)
 }
 
 function chunkMarkdown(docFile: string, markdown: string): RagChunk[] {
@@ -135,28 +215,34 @@ function chunkMarkdown(docFile: string, markdown: string): RagChunk[] {
   let idx = 0
 
   for (const item of rawSections) {
-    if (item.text.length <= 1200) {
+    const tags = extractTagsFromContent(item.text)
+    const hasLevel2 = /рівень\s*2|поглиблена діагностика/i.test(`${item.section}\n${item.text}`)
+
+    if (item.text.length <= 1650) {
       chunks.push({
         id: `${docFile}#${++idx}`,
         docFile,
         docTitle,
         section: item.section,
         content: item.text,
+        tags,
+        hasLevel2,
       })
       continue
     }
 
-    // Split long sections by paragraphs while keeping context compact
     const paragraphs = item.text.split(/\n{2,}/)
     let acc = ''
     for (const p of paragraphs) {
-      if (acc && acc.length + p.length + 2 > 1000) {
+      if (acc && acc.length + p.length + 2 > 1350) {
         chunks.push({
           id: `${docFile}#${++idx}`,
           docFile,
           docTitle,
           section: item.section,
           content: acc.trim(),
+          tags,
+          hasLevel2: /рівень\s*2|поглиблена діагностика/i.test(`${item.section}\n${acc}`),
         })
         acc = p
       } else {
@@ -170,6 +256,8 @@ function chunkMarkdown(docFile: string, markdown: string): RagChunk[] {
         docTitle,
         section: item.section,
         content: acc.trim(),
+        tags,
+        hasLevel2: /рівень\s*2|поглиблена діагностика/i.test(`${item.section}\n${acc}`),
       })
     }
   }
@@ -197,12 +285,13 @@ function buildIndex(): RagIndex {
   let totalNgramLen = 0
 
   for (const chunk of allChunks) {
-    const fullText = `${chunk.docTitle} ${chunk.section}\n${chunk.content}`
-    const words = tokenizeWords(fullText)
+    const fullText = `${chunk.docTitle} ${chunk.section} ${chunk.tags.join(' ')}\n${chunk.content}`
+    const words = tokenizeWords(fullText, false)
     const ngrams = extractNgrams(fullText)
     const wordFreq = countFreq(words)
     const ngramFreq = countFreq(ngrams)
-    const headingTerms = new Set(tokenizeWords(`${chunk.docTitle} ${chunk.section}`))
+    const headingTerms = new Set(tokenizeWords(`${chunk.docTitle} ${chunk.section}`, false))
+    const tagTerms = new Set(tokenizeWords(chunk.tags.join(' '), false))
 
     for (const term of wordFreq.keys()) {
       wordDf.set(term, (wordDf.get(term) ?? 0) + 1)
@@ -219,6 +308,7 @@ function buildIndex(): RagIndex {
       wordFreq,
       ngramFreq,
       headingTerms,
+      tagTerms,
       wordLen: words.length || 1,
       ngramLen: ngrams.length || 1,
     })
@@ -242,6 +332,10 @@ export function getRagIndex(): RagIndex {
     cachedIndex = buildIndex()
   }
   return cachedIndex
+}
+
+export function resetRagIndex(): void {
+  cachedIndex = null
 }
 
 export function getRagStats(): { documents: number; chunks: number } {
@@ -276,20 +370,32 @@ function bm25Score(
   return score
 }
 
-export function retrieveRagChunks(query: string, topK = 4): RetrievedChunk[] {
+export function retrieveRagChunks(query: string, topK = 5): RetrievedChunk[] {
   const index = getRagIndex()
   if (index.chunks.length === 0) return []
 
-  const queryWords = tokenizeWords(query)
+  const directWords = tokenizeWords(query, false)
+  const expandedWords = tokenizeWords(query, true)
   const queryNgrams = extractNgrams(query)
-  if (queryWords.length === 0 && queryNgrams.length === 0) return []
+  if (expandedWords.length === 0 && queryNgrams.length === 0) return []
+
+  const wantsDeepDiagnosis =
+    /не допомогл|базові кроки|поглиблен|рівень\s*2|залишилась|усе зробив|все виконав/iu.test(query)
 
   const totalChunks = index.chunks.length
   const scored: RetrievedChunk[] = []
 
   for (const item of index.chunks) {
-    const wordScore = bm25Score(
-      queryWords,
+    const directWordScore = bm25Score(
+      directWords,
+      item.wordFreq,
+      index.wordDf,
+      item.wordLen,
+      index.avgWordLen,
+      totalChunks,
+    )
+    const expandedWordScore = bm25Score(
+      expandedWords,
       item.wordFreq,
       index.wordDf,
       item.wordLen,
@@ -306,12 +412,17 @@ export function retrieveRagChunks(query: string, topK = 4): RetrievedChunk[] {
     )
 
     let headingBonus = 0
-    for (const term of new Set(queryWords)) {
-      if (item.headingTerms.has(term)) headingBonus += 1.2
+    for (const term of new Set(directWords)) {
+      if (item.headingTerms.has(term)) headingBonus += 9.0
+      if (item.tagTerms.has(term)) headingBonus += 6.0
     }
 
-    const totalScore = wordScore * 1.4 + ngramScore * 0.45 + headingBonus
-    if (totalScore > 0.3) {
+    const level2Boost = wantsDeepDiagnosis && item.chunk.hasLevel2 ? 3.5 : 0
+
+    const totalScore =
+      directWordScore * 1.45 + expandedWordScore * 0.65 + ngramScore * 0.4 + headingBonus + level2Boost
+
+    if (totalScore > 0.45) {
       scored.push({
         ...item.chunk,
         score: Number(totalScore.toFixed(3)),

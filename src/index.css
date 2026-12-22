@@ -3,44 +3,68 @@
 :root,
 [data-theme='light'] {
   color-scheme: light;
-  --lc-bg: #f4f2ee;
-  --lc-dot: rgba(18, 19, 22, 0.085);
-  --lc-surface: #ffffff;
-  --lc-surface-2: #faf8f5;
-  --lc-border: #e4e0d8;
-  --lc-border-hover: rgba(255, 79, 23, 0.45);
-  --lc-text: #121316;
-  --lc-text-muted: #5c5e66;
-  --lc-text-subtle: #8b8d94;
-  --lc-header: rgba(244, 242, 238, 0.85);
-  --lc-accent: #ff4f17;
-  --lc-accent-hover: #e5400c;
-  --lc-accent-soft: rgba(255, 79, 23, 0.1);
-  --lc-btn-dark: #121316;
-  --lc-btn-dark-text: #ffffff;
-  --lc-shadow: 0 1px 2px rgba(18, 19, 22, 0.04), 0 6px 18px -12px rgba(18, 19, 22, 0.08);
-  --lc-shadow-hover: 0 2px 6px rgba(18, 19, 22, 0.05), 0 16px 32px -16px rgba(255, 79, 23, 0.22);
+  --lc-bg: #eae6de;
+  --lc-surface: #f4f1ea;
+  --lc-surface-2: #e2ddd3;
+  --lc-surface-3: #d8d2c6;
+  --lc-border: #c8c2b6;
+  --lc-border-strong: #9f988b;
+  --lc-border-hover: #df4310;
+  --lc-text: #141517;
+  --lc-text-muted: #4b4d52;
+  --lc-text-subtle: #717379;
+  --lc-header: rgba(234, 230, 222, 0.94);
+  --lc-accent: #df4310;
+  --lc-accent-hover: #c5380a;
+  --lc-accent-soft: rgba(223, 67, 16, 0.11);
+  --lc-btn-dark: #141517;
+  --lc-btn-dark-text: #f4f1ea;
+  --lc-chamber-bg: #151618;
+  --lc-chamber-surface: #1b1d20;
+  --lc-chamber-border: #2c2f35;
+  --lc-chamber-grid: rgba(255, 255, 255, 0.045);
+  --lc-status-ok: #15803d;
+  --lc-status-ok-bg: rgba(21, 128, 61, 0.12);
+  --lc-status-warn: #c2410c;
+  --lc-status-warn-bg: rgba(194, 65, 12, 0.12);
+  --lc-status-info: #0369a1;
+  --lc-status-info-bg: rgba(3, 105, 161, 0.12);
+  --lc-status-err: #be123c;
+  --lc-status-err-bg: rgba(190, 18, 60, 0.11);
+  --lc-ease-mech: cubic-bezier(0.2, 0.9, 0.25, 1);
 }
 
 [data-theme='dark'] {
   color-scheme: dark;
-  --lc-bg: #0b0c0f;
-  --lc-dot: rgba(255, 255, 255, 0.065);
-  --lc-surface: #14161b;
-  --lc-surface-2: #1b1e25;
-  --lc-border: #262a34;
-  --lc-border-hover: rgba(255, 79, 23, 0.55);
-  --lc-text: #f3f4f6;
-  --lc-text-muted: #9ca3af;
-  --lc-text-subtle: #6b7280;
-  --lc-header: rgba(11, 12, 15, 0.82);
-  --lc-accent: #ff4f17;
-  --lc-accent-hover: #ff6634;
-  --lc-accent-soft: rgba(255, 79, 23, 0.14);
-  --lc-btn-dark: #f3f4f6;
-  --lc-btn-dark-text: #121316;
-  --lc-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 26px -16px rgba(0, 0, 0, 0.7);
-  --lc-shadow-hover: 0 4px 12px rgba(0, 0, 0, 0.5), 0 18px 36px -18px rgba(255, 79, 23, 0.28);
+  --lc-bg: #0f1011;
+  --lc-surface: #151618;
+  --lc-surface-2: #1c1e21;
+  --lc-surface-3: #24262b;
+  --lc-border: #292b30;
+  --lc-border-strong: #3e4148;
+  --lc-border-hover: #f04e18;
+  --lc-text: #f1f0ec;
+  --lc-text-muted: #9b9da3;
+  --lc-text-subtle: #696c73;
+  --lc-header: rgba(15, 16, 17, 0.92);
+  --lc-accent: #f04e18;
+  --lc-accent-hover: #ff612c;
+  --lc-accent-soft: rgba(240, 78, 24, 0.14);
+  --lc-btn-dark: #f1f0ec;
+  --lc-btn-dark-text: #0f1011;
+  --lc-chamber-bg: #111214;
+  --lc-chamber-surface: #17191c;
+  --lc-chamber-border: #292b30;
+  --lc-chamber-grid: rgba(255, 255, 255, 0.04);
+  --lc-status-ok: #34d399;
+  --lc-status-ok-bg: rgba(52, 211, 153, 0.13);
+  --lc-status-warn: #fb923c;
+  --lc-status-warn-bg: rgba(251, 146, 60, 0.14);
+  --lc-status-info: #38bdf8;
+  --lc-status-info-bg: rgba(56, 189, 248, 0.13);
+  --lc-status-err: #fb7185;
+  --lc-status-err-bg: rgba(251, 113, 133, 0.13);
+  --lc-ease-mech: cubic-bezier(0.2, 0.9, 0.25, 1);
 }
 
 @layer base {
@@ -51,60 +75,85 @@
   }
 
   body {
-    font-family: 'Manrope', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    position: relative;
+    font-family: 'IBM Plex Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
     background-color: var(--lc-bg);
     color: var(--lc-text);
-    background-image: radial-gradient(var(--lc-dot) 1px, transparent 1px);
-    background-size: 22px 22px;
-    transition: background-color 220ms ease, color 220ms ease;
+    transition: background-color 180ms var(--lc-ease-mech), color 180ms var(--lc-ease-mech);
   }
 
-  code, pre, .font-mono {
+  /* Subtle matte paper / graphite grain without noisy grid cubes */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.028;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-repeat: repeat;
+    background-size: 180px 180px;
+  }
+
+  #root {
+    position: relative;
+    z-index: 1;
+  }
+
+  code,
+  pre,
+  .font-mono {
     font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-variant-numeric: tabular-nums;
   }
 }
 
 .font-display {
-  font-family: 'Unbounded', 'Manrope', sans-serif;
+  font-family: 'Unbounded', 'IBM Plex Sans', sans-serif;
   letter-spacing: -0.025em;
 }
 
-/* Carbon drafting blueprint pattern for dark showcase panels */
-.lc-carbon-grid {
-  background-color: #121316;
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
-  background-size: 28px 28px;
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
-/* Tactile card surface */
-.lc-card {
+/* Precision engineering chamber grid — ONLY inside CoreXY printer visualization */
+.lc-chamber {
+  background-color: var(--lc-chamber-bg);
+  background-image:
+    linear-gradient(var(--lc-chamber-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--lc-chamber-grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+/* Structural panel — flat architectural surface, 1px hairline border */
+.lc-panel {
   background-color: var(--lc-surface);
   border: 1px solid var(--lc-border);
-  box-shadow: var(--lc-shadow);
-  transition:
-    transform 240ms cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 240ms cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 240ms ease,
-    background-color 220ms ease;
+  border-radius: 2px;
+  transition: border-color 160ms var(--lc-ease-mech), background-color 160ms var(--lc-ease-mech);
 }
 
-.lc-card-interactive:hover {
-  transform: translateY(-2px);
-  border-color: var(--lc-border-hover);
-  box-shadow: var(--lc-shadow-hover);
+.lc-panel-interactive:hover {
+  border-color: var(--lc-border-strong);
+  background-color: var(--lc-surface-2);
 }
 
+/* Inputs & controls */
 .lc-input {
   background-color: var(--lc-surface-2);
   border: 1px solid var(--lc-border);
+  border-radius: 2px;
   color: var(--lc-text);
-  transition: border-color 180ms ease, background-color 180ms ease;
+  transition: border-color 140ms var(--lc-ease-mech), background-color 140ms var(--lc-ease-mech);
 }
 
 .lc-input::placeholder {
   color: var(--lc-text-subtle);
+}
+
+.lc-input:hover:not(:disabled) {
+  border-color: var(--lc-border-strong);
 }
 
 .lc-input:focus {
@@ -113,54 +162,100 @@
   background-color: var(--lc-surface);
 }
 
+/* Tactile mechanical buttons */
 .lc-btn-primary {
   background-color: var(--lc-accent);
   color: #ffffff;
-  box-shadow: 0 8px 24px -6px rgba(255, 79, 23, 0.55);
-  transition: background-color 180ms ease, transform 150ms ease, opacity 180ms ease;
+  border: 1px solid var(--lc-accent);
+  border-radius: 2px;
+  transition:
+    background-color 140ms var(--lc-ease-mech),
+    border-color 140ms var(--lc-ease-mech),
+    transform 100ms var(--lc-ease-mech);
 }
 
-.lc-btn-primary:hover {
+.lc-btn-primary:hover:not(:disabled) {
   background-color: var(--lc-accent-hover);
+  border-color: var(--lc-accent-hover);
 }
 
-.lc-btn-primary:active {
-  transform: scale(0.98);
+.lc-btn-primary:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 .lc-btn-contrast {
   background-color: var(--lc-btn-dark);
   color: var(--lc-btn-dark-text);
-  transition: background-color 180ms ease, color 180ms ease, transform 150ms ease;
+  border: 1px solid var(--lc-btn-dark);
+  border-radius: 2px;
+  transition:
+    background-color 140ms var(--lc-ease-mech),
+    border-color 140ms var(--lc-ease-mech),
+    color 140ms var(--lc-ease-mech),
+    transform 100ms var(--lc-ease-mech);
 }
 
-.lc-btn-contrast:hover {
+.lc-btn-contrast:hover:not(:disabled) {
   background-color: var(--lc-accent);
+  border-color: var(--lc-accent);
   color: #ffffff;
 }
 
-.lc-btn-contrast:active {
-  transform: scale(0.98);
+.lc-btn-contrast:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 .lc-btn-ghost {
   background-color: var(--lc-surface);
   border: 1px solid var(--lc-border);
+  border-radius: 2px;
   color: var(--lc-text-muted);
-  transition: border-color 180ms ease, background-color 180ms ease, color 180ms ease;
+  transition:
+    border-color 140ms var(--lc-ease-mech),
+    background-color 140ms var(--lc-ease-mech),
+    color 140ms var(--lc-ease-mech),
+    transform 100ms var(--lc-ease-mech);
 }
 
-.lc-btn-ghost:hover {
-  border-color: var(--lc-border-hover);
+.lc-btn-ghost:hover:not(:disabled) {
+  border-color: var(--lc-border-strong);
   background-color: var(--lc-surface-2);
   color: var(--lc-text);
 }
 
-/* Animations */
-@keyframes lcFadeUp {
+.lc-btn-ghost:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.lc-btn-danger {
+  background-color: transparent;
+  border: 1px solid var(--lc-border);
+  border-radius: 2px;
+  color: var(--lc-status-err);
+  transition:
+    border-color 140ms var(--lc-ease-mech),
+    background-color 140ms var(--lc-ease-mech),
+    color 140ms var(--lc-ease-mech);
+}
+
+.lc-btn-danger:hover:not(:disabled) {
+  border-color: var(--lc-status-err);
+  background-color: var(--lc-status-err-bg);
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--lc-accent);
+  outline-offset: 1px;
+}
+
+/* Mechanical animations */
+@keyframes lcSlideReveal {
   from {
     opacity: 0;
-    transform: translateY(12px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
@@ -168,10 +263,10 @@
   }
 }
 
-@keyframes lcPopIn {
+@keyframes lcSnapIn {
   from {
     opacity: 0;
-    transform: translateY(12px) scale(0.96);
+    transform: translateY(4px) scale(0.985);
   }
   to {
     opacity: 1;
@@ -179,89 +274,78 @@
   }
 }
 
-@keyframes lcFloat {
-  0%, 100% {
-    transform: translateY(0px);
+@keyframes lcDrawerSlide {
+  from {
+    opacity: 0;
+    transform: translateX(14px);
   }
-  50% {
-    transform: translateY(-6px);
-  }
-}
-
-@keyframes lcNozzleMove {
-  0%, 100% {
-    transform: translateX(-28px);
-  }
-  50% {
-    transform: translateX(28px);
-  }
-}
-
-@keyframes lcTypingDot {
-  0%, 80%, 100% {
-    transform: translateY(0);
-    opacity: 0.35;
-  }
-  40% {
-    transform: translateY(-4px);
+  to {
     opacity: 1;
+    transform: translateX(0);
   }
 }
 
-@keyframes lcPulseRing {
+@keyframes lcValueFlash {
   0% {
-    transform: scale(1);
-    opacity: 0.5;
+    color: var(--lc-accent);
   }
   100% {
-    transform: scale(1.45);
-    opacity: 0;
+    color: inherit;
+  }
+}
+
+@keyframes lcTypingBar {
+  0%, 80%, 100% {
+    opacity: 0.25;
+    transform: scaleY(0.5);
+  }
+  40% {
+    opacity: 1;
+    transform: scaleY(1);
   }
 }
 
 .animate-view-enter {
-  animation: lcFadeUp 340ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: lcSlideReveal 200ms var(--lc-ease-mech) both;
 }
 
 .animate-pop-in {
-  animation: lcPopIn 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: lcSnapIn 160ms var(--lc-ease-mech) both;
 }
 
-.animate-float {
-  animation: lcFloat 5s ease-in-out infinite;
+.animate-drawer-in {
+  animation: lcDrawerSlide 180ms var(--lc-ease-mech) both;
 }
 
-.animate-nozzle {
-  animation: lcNozzleMove 3.2s ease-in-out infinite;
+.animate-value-flash {
+  animation: lcValueFlash 320ms var(--lc-ease-mech);
 }
 
-.animate-pulse-ring {
-  animation: lcPulseRing 2.2s cubic-bezier(0.24, 0, 0.38, 1) infinite;
-}
+.stagger-1 { animation: lcSlideReveal 200ms var(--lc-ease-mech) 25ms both; }
+.stagger-2 { animation: lcSlideReveal 200ms var(--lc-ease-mech) 55ms both; }
+.stagger-3 { animation: lcSlideReveal 200ms var(--lc-ease-mech) 85ms both; }
+.stagger-4 { animation: lcSlideReveal 200ms var(--lc-ease-mech) 115ms both; }
+.stagger-5 { animation: lcSlideReveal 200ms var(--lc-ease-mech) 145ms both; }
+.stagger-6 { animation: lcSlideReveal 200ms var(--lc-ease-mech) 175ms both; }
 
-.stagger-1 { animation: lcFadeUp 380ms cubic-bezier(0.16, 1, 0.3, 1) 40ms both; }
-.stagger-2 { animation: lcFadeUp 380ms cubic-bezier(0.16, 1, 0.3, 1) 90ms both; }
-.stagger-3 { animation: lcFadeUp 380ms cubic-bezier(0.16, 1, 0.3, 1) 140ms both; }
-.stagger-4 { animation: lcFadeUp 380ms cubic-bezier(0.16, 1, 0.3, 1) 190ms both; }
-.stagger-5 { animation: lcFadeUp 380ms cubic-bezier(0.16, 1, 0.3, 1) 240ms both; }
-.stagger-6 { animation: lcFadeUp 380ms cubic-bezier(0.16, 1, 0.3, 1) 290ms both; }
-
-.typing-dot-1 { animation: lcTypingDot 1.1s ease-in-out 0ms infinite; }
-.typing-dot-2 { animation: lcTypingDot 1.1s ease-in-out 160ms infinite; }
-.typing-dot-3 { animation: lcTypingDot 1.1s ease-in-out 320ms infinite; }
+.typing-dot-1 { animation: lcTypingBar 900ms steps(2, end) 0ms infinite; }
+.typing-dot-2 { animation: lcTypingBar 900ms steps(2, end) 150ms infinite; }
+.typing-dot-3 { animation: lcTypingBar 900ms steps(2, end) 300ms infinite; }
 
 @media (prefers-reduced-motion: reduce) {
   .animate-view-enter,
   .animate-pop-in,
-  .animate-float,
-  .animate-nozzle,
-  .animate-pulse-ring,
+  .animate-drawer-in,
+  .animate-value-flash,
   .stagger-1,
   .stagger-2,
   .stagger-3,
   .stagger-4,
   .stagger-5,
-  .stagger-6 {
+  .stagger-6,
+  .typing-dot-1,
+  .typing-dot-2,
+  .typing-dot-3 {
     animation: none !important;
   }
 }
@@ -276,10 +360,10 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 159, 171, 0.3);
-  border-radius: 9999px;
+  background: var(--lc-border-strong);
+  border-radius: 1px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 79, 23, 0.55);
+  background: var(--lc-accent);
 }

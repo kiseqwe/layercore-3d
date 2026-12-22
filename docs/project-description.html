@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LayerCore 3D: опис проєкту (Команда №10, ОІ-31СП)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Unbounded:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f4f3ef;
+      --paper: #ffffff;
+      --ink: #15171c;
+      --muted: #4f5664;
+      --line: #d4d2c9;
+      --accent: #d9480f;
+      --accent-soft: #fff1eb;
+      --ok: #1b6e42;
+      --ok-soft: #ebf7f0;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #e5e4de;
+      color: var(--ink);
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-size: 8.6pt;
+      line-height: 1.32;
+    }
+
+    .page {
+      width: 210mm;
+      height: 297mm;
+      margin: 12px auto;
+      padding: 10mm 13mm 9mm;
+      background: var(--paper);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 7px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .page-body {
+      display: flex;
+      flex-direction: column;
+      gap: 8.5px;
+      flex: 1;
+    }
+
+    .doc-header {
+      border-bottom: 2.5px solid var(--ink);
+      padding-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+    }
+
+    .kicker {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 7pt;
+      font-weight: 600;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 2px;
+    }
+
+    h1 {
+      font-family: 'Unbounded', sans-serif;
+      font-size: 17.5pt;
+      line-height: 1.06;
+      letter-spacing: -0.025em;
+    }
+
+    .badge {
+      background: var(--accent);
+      color: #ffffff;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 7.4pt;
+      font-weight: 600;
+      padding: 4px 8px;
+      white-space: nowrap;
+    }
+
+    h2 {
+      font-family: 'Unbounded', sans-serif;
+      font-size: 9.8pt;
+      line-height: 1.18;
+      color: var(--ink);
+      border-left: 3.5px solid var(--accent);
+      padding-left: 7px;
+      margin-bottom: 4px;
+    }
+
+    h3 {
+      font-size: 8.8pt;
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+
+    p { color: var(--ink); }
+    .muted { color: var(--muted); }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+    }
+
+    .box {
+      background: var(--bg);
+      border: 1.2px solid var(--ink);
+      padding: 6px 8px;
+    }
+
+    .box-accent {
+      background: var(--accent-soft);
+      border: 1.2px solid var(--accent);
+      padding: 6px 8px;
+    }
+
+    .box-ok {
+      background: var(--ok-soft);
+      border: 1.2px solid var(--ok);
+      padding: 6px 8px;
+    }
+
+    ul, ol {
+      padding-left: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    li { font-size: 8.2pt; line-height: 1.3; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      border: 1.2px solid var(--ink);
+      font-size: 7.9pt;
+    }
+
+    th, td {
+      border-bottom: 1px solid var(--line);
+      padding: 3px 5.5px;
+      text-align: left;
+      vertical-align: top;
+      line-height: 1.24;
+    }
+
+    th {
+      background: var(--ink);
+      color: #ffffff;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 6.9pt;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 7.5pt;
+    }
+
+    code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 7.4pt;
+      background: rgba(21, 23, 28, 0.07);
+      padding: 0.5px 3px;
+    }
+
+    pre {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 7.3pt;
+      line-height: 1.35;
+      background: #15171c;
+      color: #f4f3ef;
+      padding: 6px 9px;
+      border: 1px solid var(--ink);
+      white-space: pre-wrap;
+    }
+
+    .kpi-num {
+      font-family: 'Unbounded', sans-serif;
+      font-size: 11.5pt;
+      color: var(--accent);
+      margin-bottom: 2px;
+    }
+
+    .doc-footer {
+      border-top: 1px solid var(--line);
+      padding-top: 6px;
+      display: flex;
+      justify-content: space-between;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 7.4pt;
+      color: var(--muted);
+    }
+
+    @page {
+      size: A4 portrait;
+      margin: 0;
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .page {
+        margin: 0;
+        page-break-after: always;
+        break-after: page;
+      }
+      .page:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- PAGE 1 -->
+  <article class="page">
+    <div class="page-body">
+      <header class="doc-header">
+        <div>
+          <div class="kicker">Командний проєкт. ІТ "Розумного" підприємства</div>
+          <h1>LayerCore 3D</h1>
+          <p class="muted" style="margin-top:2px;">Автоматизація процесів студії FDM 3D-друку: веб-платформа, SQLite, ШІ з локальним RAG та Telegram-бот</p>
+        </div>
+        <div class="badge">Команда №10 · ОІ-31СП</div>
+      </header>
+
+      <section>
+        <h2>1. Опис бізнес-процесу та проблема</h2>
+        <p style="margin-bottom:6px;">
+          Об'єкт автоматизації є модельною студією FDM 3D-друку на 10 принтерів із потоком від 20 до 30 замовлень щотижня. У процесі беруть участь три ролі: клієнт, інженер-менеджер та адміністратор.
+        </p>
+        <div class="grid-2">
+          <div class="box">
+            <h3>Як було (вручну)</h3>
+            <ul>
+              <li>Неструктуровані звернення клієнтів у різних чатах і по телефону.</li>
+              <li>Ручний пошук параметрів пластику, відкриття STL у слайсері та підрахунок знижок у таблицях.</li>
+              <li>Повторні відповіді на типові дефекти (відклеювання, павутиння, зміщення шарів).</li>
+              <li>Помилки в ПЗ записували у нотатки без статусу та відповідального.</li>
+            </ul>
+          </div>
+          <div class="box-ok">
+            <h3>Як стало (LayerCore 3D)</h3>
+            <ul>
+              <li>Самообслуговування на сайті та в Telegram-боті <code>@LayerCore3d_bot</code>.</li>
+              <li>Клієнтський STL-парсер оцінює габарити, об'єм і вагу; сервер рахує ціну та знижки (10%, 15%, 20%).</li>
+              <li>Інтерактивні чеклисти дефектів і ШІ-агент із базою знань (8 інженерних документів).</li>
+              <li>Єдиний баг-трекер і 4-етапний статус виробництва: Новий, Слайсинг, Друк, Готово.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>2. Оцінка бізнес-ефекту (для 10 принтерів)</h2>
+        <div class="grid-3">
+          <div class="box">
+            <div class="kpi-num">15 хв → 2 хв</div>
+            <p class="muted" style="font-size:8.6pt;">Оцінка та прийом одного замовлення (6.3 год на тиждень до автоматизації).</p>
+          </div>
+          <div class="box">
+            <div class="kpi-num">20 хв → 3 хв</div>
+            <p class="muted" style="font-size:8.6pt;">Консультація щодо типового дефекту друку (3.3 год на тиждень до автоматизації).</p>
+          </div>
+          <div class="box-accent">
+            <div class="kpi-num">до 14 год/тиж.</div>
+            <p class="muted" style="font-size:8.6pt;">Орієнтовна економія часу оператора (з 16 год до 2 год, зниження неповних заявок з 20% до 5%).</p>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>3. Архітектура рішення та збереження даних</h2>
+        <p style="margin-bottom:6px;">
+          Система побудована без Docker, n8n або зовнішньої СУБД. Весь стек запускається на Node.js + TypeScript однією командою <code>npm run dev:all</code>. Веб-API і Telegram-бот перевикористовують один шар даних і один ШІ-оркестратор.
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th style="width:24%;">Компонент</th>
+              <th style="width:26%;">Шлях / Стек</th>
+              <th style="width:50%;">Відповідальність та ключові механізми</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="mono">Frontend SPA</td>
+              <td class="mono">src/ (React 19, Vite, Tailwind v4)</td>
+              <td>Каталог пластиків, діагностика дефектів (чеклист 3/3 + ескалація), STL-парсер і 3D-прев'ю, перевірка камери 350×350×350 мм, адмін-панель, CSV-експорт.</td>
+            </tr>
+            <tr>
+              <td class="mono">Backend API</td>
+              <td class="mono">server/index.ts (Express 5, :3001)</td>
+              <td>REST-маршрути <code>/api/*</code>, хешування паролів <code>scryptSync</code>, Bearer-токени (<code>requireAuth</code>, <code>requireAdmin</code>), завантаження 3D-файлів до 25 МБ у <code>server/uploads/</code>.</td>
+            </tr>
+            <tr>
+              <td class="mono">База даних</td>
+              <td class="mono">server/store.ts (node:sqlite, WAL)</td>
+              <td>9 таблиць у <code>layercore.sqlite</code>: <code>materials</code>, <code>troubleshooting</code>, <code>users</code>, <code>sessions</code>, <code>orders</code>, <code>bugs</code>, <code>telegram_clients</code>, <code>telegram_messages</code>, <code>telegram_sessions</code>. Серверний перерахунок ціни та знижок.</td>
+            </tr>
+            <tr>
+              <td class="mono">ШІ + RAG</td>
+              <td class="mono">server/ai.ts, server/rag/</td>
+              <td>Гібридний пошук BM25 + 4-грами у пам'яті по 8 Markdown-документах (46 чанків). Інтеграція з Groq (<code>openai/gpt-oss-120b</code>), захист від ліміту 8000 TPM (обрізка контексту, retry 429) і локальний RAG-фолбек.</td>
+            </tr>
+            <tr>
+              <td class="mono">Telegram-бот</td>
+              <td class="mono">server/bot/ (grammy, polling)</td>
+              <td>Окремий процес без конфліктів 409. 4 сценарії клієнта (пластик, дефекти, FSM замовлення з 3D-файлами до 20 МБ, баг-репорт), ШІ з RAG, супергрупа з темами, перехоплення <code>/human</code> і <code>/ai</code>, inline-статуси.</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section>
+        <h2>4. Основні обмеження та ризики</h2>
+        <ul>
+          <li><strong>Ліміт Groq API:</strong> безкоштовний тариф обмежує запити до 8000 токенів за хвилину. Впроваджено топ-3 чанки, скорочення історії до 4 повідомлень, <code>max_tokens: 1000</code>, повтор при HTTP 429 і локальний RAG-фолбек.</li>
+          <li><strong>Ліміт Telegram Bot API:</strong> максимальний розмір файлу для методу <code>getFile</code> становить 20 МБ (на веб-сайті ліміт 25 МБ).</li>
+          <li><strong>Масштаб SQLite:</strong> одна локальна база підходить для студії на 10 принтерів; для кількох філій знадобиться перехід на PostgreSQL.</li>
+        </ul>
+      </section>
+    </div>
+
+    <footer class="doc-footer">
+      <span>LayerCore 3D · Опис проєкту</span>
+      <span>Сторінка 1 / 2</span>
+    </footer>
+  </article>
+
+  <!-- PAGE 2 -->
+  <article class="page">
+    <div class="page-body">
+      <header class="doc-header">
+        <div>
+          <div class="kicker">Інструкція з перевірки та внесок учасників</div>
+          <h1 style="font-size:16.5pt;">Як запустити, протестувати і хто що зробив</h1>
+        </div>
+        <div class="badge">Команда №10 · ОІ-31СП</div>
+      </header>
+
+      <section>
+        <h2>5. Швидкий запуск проєкту</h2>
+        <pre>1. npm install
+2. cp .env.example .env  # заповнити GROQ_API_KEY, TELEGRAM_BOT_TOKEN,
+   # TELEGRAM_ADMIN_GROUP_ID, TELEGRAM_ORDERS_TOPIC_ID, TELEGRAM_BUGS_TOPIC_ID, TELEGRAM_ADMIN_USERNAMES
+3. npm run dev:all</pre>
+        <p class="muted" style="margin-top:5px; font-size:8.7pt;">
+          Після старту доступні: веб-інтерфейс <code>http://127.0.0.1:5173</code>, API <code>http://127.0.0.1:3001/api/health</code> (очікувано <code>documents: 8, chunks: 46</code>) та Telegram-бот <code>@LayerCore3d_bot</code>. Для продакшн-збірки: <code>npm run build &amp;&amp; npm start</code>. Перевірка коду: <code>npm run lint</code> (0 помилок, 0 попереджень).
+        </p>
+      </section>
+
+      <section>
+        <h2>6. Чеклист тестування ключових сценаріїв</h2>
+        <table>
+          <thead>
+            <tr>
+              <th style="width:6%;">№</th>
+              <th style="width:26%;">Сценарій</th>
+              <th style="width:36%;">Дія для перевірки</th>
+              <th style="width:32%;">Очікуваний результат</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="mono">1</td>
+              <td>Підбір пластику</td>
+              <td>Вкладка «Пластик» → фільтр «Вулиця / UV».</td>
+              <td>Підсвічується матеріал ASA з актуальною ціною і температурами.</td>
+            </tr>
+            <tr>
+              <td class="mono">2</td>
+              <td>Діагностика 3/3</td>
+              <td>Вкладка «Проблеми» → Warping → пройти 3 кроки → «Запитати ШІ».</td>
+              <td>Відкривається AI-панель із поглибленим запитом Level 2.</td>
+            </tr>
+            <tr>
+              <td class="mono">3</td>
+              <td>Замовлення + STL</td>
+              <td>Вкладка «Замовлення» → завантажити <code>.stl</code>, 10 шт., шар 0.12 мм.</td>
+              <td>3D-прев'ю, габарити, перевірка 350×350×350 мм, знижка -10%, запис у SQLite.</td>
+            </tr>
+            <tr>
+              <td class="mono">4</td>
+              <td>Адмінка і статуси</td>
+              <td>Вкладка «Адмінка» → змінити статус Новий → Слайсинг → Друк, натиснути CSV.</td>
+              <td>Статус оновлюється на сервері, графіки перераховуються, CSV завантажується.</td>
+            </tr>
+            <tr>
+              <td class="mono">5</td>
+              <td>ШІ-агент і RAG</td>
+              <td><code>&gt;_ AI</code> → запит про вуличне кріплення, потім «рецепт борщу».</td>
+              <td>Рекомендація ASA з кнопкою в калькулятор; відмова на непрофільний запит.</td>
+            </tr>
+            <tr>
+              <td class="mono">6</td>
+              <td>Баг-трекер</td>
+              <td>«Повідомити про баг» → надіслати опис → «Взяти в роботу» (admin).</td>
+              <td>Тікет створюється в таблиці <code>bugs</code>, статус змінюється на «В роботі».</td>
+            </tr>
+            <tr>
+              <td class="mono">7</td>
+              <td>Telegram-бот і теми</td>
+              <td><code>/start</code> у <code>@LayerCore3d_bot</code> → питання ШІ → повідомлення адміна в темі клієнта → <code>/ai</code>.</td>
+              <td>Створюється тема клієнта; замовлення і баги падають у свої теми з кнопками; перехоплення ставить ШІ на паузу.</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section>
+        <h2>7. Таблиця внеску учасників команди</h2>
+        <table>
+          <thead>
+            <tr>
+              <th style="width:27%;">ПІБ учасника</th>
+              <th style="width:20%;">Роль</th>
+              <th style="width:39%;">Конкретний внесок і модулі</th>
+              <th style="width:14%;">Участь у відео</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Лопушанський Владислав</strong></td>
+              <td>TeamLead, Fullstack</td>
+              <td>Архітектура системи, інтеграція модулів, Telegram-бот <code>server/bot/</code> (<code>grammy</code>, теми, FSM, <code>/human</code>, <code>/ai</code>, <code>/status</code>, <code>/chatid</code>, inline-статуси), налаштування <code>.env</code> і профілю бота.</td>
+              <td>Слайди 1, 5, 6, 10 + демо бота</td>
+            </tr>
+            <tr>
+              <td><strong>Кушнір Денис</strong></td>
+              <td>Backend, SQLite</td>
+              <td>API на Express 5 (<code>server/index.ts</code>), схема й міграції <code>node:sqlite</code> (<code>server/store.ts</code>, 9 таблиць), авторизація <code>scryptSync</code> і Bearer-токени, серверний розрахунок цін, знижок і завантаження 3D-файлів.</td>
+              <td>Слайди 7, 8 + демо адмінки і API</td>
+            </tr>
+            <tr>
+              <td><strong>Дацюк Роман</strong></td>
+              <td>AI, RAG</td>
+              <td>База знань із 8 інженерних документів у <code>server/rag/docs/</code> (46 чанків), гібридний ретривер BM25 + 4-грами (<code>retriever.ts</code>), оркестратор Groq API (<code>server/ai.ts</code>), фільтр тем, retry 429 і локальний фолбек.</td>
+              <td>Демо ШІ-панелі і RAG</td>
+            </tr>
+            <tr>
+              <td><strong>Заяць Богдан</strong></td>
+              <td>Frontend, 3D STL</td>
+              <td>Інтерфейс на React 19 + Tailwind v4, каталог матеріалів, чеклисти діагностики 3/3, клієнтський STL-парсер (<code>src/utils/stlParser.ts</code>), 3D-прев'ю (<code>StlPreview.tsx</code>), калькулятор і темна/світла теми.</td>
+              <td>Демо сайту і STL-парсера</td>
+            </tr>
+            <tr>
+              <td><strong>Корольчук Ілля</strong></td>
+              <td>QA, документація</td>
+              <td>Аналіз процесу «як є», модельна оцінка втрат і KPI «до / після», перевірка наскрізних сценаріїв, ролей і баг-трекера, підготовка сценарію захисту та цього опису проєкту.</td>
+              <td>Слайди 2, 3, 4, 9 + демо баг-трекера</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section>
+        <h2>8. Подальший розвиток проєкту</h2>
+        <div class="box">
+          <ul>
+            <li>Підключення онлайн-оплати замовлень та автоматична генерація рахунків у форматі PDF.</li>
+            <li>Точний серверний розрахунок часу друку через консольний слайсер замість оцінки за вагою.</li>
+            <li>Інтеграція з Klipper або OctoPrint для живого моніторингу стану всіх 10 принтерів.</li>
+          </ul>
+        </div>
+      </section>
+    </div>
+
+    <footer class="doc-footer">
+      <span>LayerCore 3D · Документація до захисту · 2026</span>
+      <span>Сторінка 2 / 2</span>
+    </footer>
+  </article>
+</body>
+</html>

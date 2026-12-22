@@ -3,10 +3,12 @@ import type {
   BugReport,
   BugSeverity,
   BugStatus,
+  LayerHeightMm,
   MaterialSpec,
   MaterialUseCase,
   OrderStatus,
   PrintOrder,
+  StlChatContext,
   TabId,
   TroubleshootCase,
   UserRole,
@@ -160,6 +162,7 @@ export const api = {
     materialId: string
     color?: string
     infillPercent?: number
+    layerHeightMm?: LayerHeightMm
     notes?: string
     estimatedGrams: number
     quantity: number
@@ -218,15 +221,18 @@ export const api = {
     message: string,
     awaitingBugText: boolean,
     history: { role: 'user' | 'assistant'; content: string }[] = [],
+    stlContext?: StlChatContext,
   ) =>
     requestJson<{
       reply: string
       actionTab?: TabId
       actionLabel?: string
+      recommendedMaterialId?: string
+      recommendedMaterialName?: string
       awaitingBugText: boolean
       createdBug?: BugReport
     }>('/api/bot/message', {
       method: 'POST',
-      body: JSON.stringify({ message, awaitingBugText, history }),
+      body: JSON.stringify({ message, awaitingBugText, history, stlContext }),
     }),
 }

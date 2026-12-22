@@ -6,8 +6,9 @@
   "scripts": {
     "dev": "vite",
     "server": "tsx server/index.ts",
+    "bot": "tsx server/bot/index.ts",
     "start": "tsx server/index.ts",
-    "dev:all": "concurrently \"npm run server\" \"npm run dev -- --host 127.0.0.1 --port 5173\"",
+    "dev:all": "concurrently \"npm run server\" \"npm run dev -- --host 127.0.0.1 --port 5173\" \"npm run bot\"",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview"
@@ -16,6 +17,7 @@
     "@tailwindcss/vite": "^4.3.5",
     "cors": "^2.8.6",
     "express": "^5.3.0",
+    "grammy": "^1.48.0",
     "lucide-react": "^1.80.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

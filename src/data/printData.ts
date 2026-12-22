@@ -111,7 +111,7 @@ export const INITIAL_ORDERS: PrintOrder[] = [
     estimatedGrams: 45,
     quantity: 2,
     totalPriceUah: 568,
-    status: 'В роботі',
+    status: 'Друк',
     createdAt: '25.11.2026',
   },
   {

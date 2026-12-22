@@ -31,7 +31,9 @@ export interface TroubleshootCase {
   solution: string[]
 }
 
-export type OrderStatus = 'Новий' | 'В роботі' | 'Готово'
+export type LayerHeightMm = 0.12 | 0.2 | 0.28
+
+export type OrderStatus = 'Новий' | 'Слайсинг' | 'Друк' | 'Готово'
 
 export interface PrintOrder {
   id: string
@@ -46,6 +48,8 @@ export interface PrintOrder {
   materialId: string
   color?: string
   infillPercent?: number
+  layerHeightMm?: LayerHeightMm
+  estimatedMinutes?: number
   notes?: string
   estimatedGrams: number
   quantity: number
@@ -68,4 +72,16 @@ export interface BugReport {
   reporter: string
   assignedTo?: string
   createdAt: string
+}
+
+export interface StlChatContext {
+  fileName: string
+  widthMm: number
+  depthMm: number
+  heightMm: number
+  volumeCm3: number
+  estimatedGrams: number
+  materialName: string
+  layerHeightMm: LayerHeightMm
+  fitsChamber: boolean
 }
